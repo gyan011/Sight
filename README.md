@@ -6,13 +6,30 @@ Scogo AI computer-use challenge submission by [gyan011](https://github.com/gyan0
 
 Voice control for one foreground Windows window. Python runs screen capture, speech recognition, OCR and action dispatch concurrently. Preview is the default. The standard path uses Windows speech and OCR locally.
 
-![Slowed offline replay with generated audio and simulated click](replay.gif)
-
 ## What the demo proves
 
-The MP4 replays three synthesized commands processed by Vosk and Windows OCR. Each recognized coordinate selects a native offscreen button. The demo sends BM_CLICK and checks its state. It uses slowed playback and an isolated input adapter. The GIF above is a separate simulated tile test. Live desktop mode uses Windows SendInput.
+The MP4 replays three synthesized commands processed by Vosk and Windows OCR. Each recognized coordinate selects a native offscreen button. The demo sends BM_CLICK and checks its state. It uses slowed playback and an isolated input adapter. Live desktop mode uses Windows SendInput.
 
-The strongest result came from starting vision early. With a **simulated 800 ms lead**, 7/8 first requests produced a correct simulated action within one second of the final command, compared with 5/8 sequentially. The live Notepad preview recorded 88.8 ms from final recognition to a Photos preview and 1.54 s from the first partial transcript. Other live attempts failed recognition or were cancelled. Reliable sub-second microphone-to-desktop response remains an open goal.
+The strongest result came from starting vision early. With a **simulated 800 ms lead**, 7/8 first requests produced a correct simulated action within one second of the final command, compared with 5/8 sequentially. The next section reports the live desktop test separately.
+
+## Live Notepad results
+
+I used the laptop microphone, Vosk Indian English and Windows OCR to click three labels in Notepad. In one completed session, Windows accepted four single-click events and I observed the pointer reach the intended labels. The last command was logged as a single click. The [four dispatch records](notepad_results.csv) show the timing breakdown.
+
+| Command | Final recognition to dispatch | First partial to dispatch |
+| --- | ---: | ---: |
+| Music | 86.0 ms | 1294.0 ms |
+| Photos | 94.9 ms | 1490.9 ms |
+| Settings | 85.2 ms | 1526.1 ms |
+| Music | 85.3 ms | 1528.8 ms |
+
+The app reported a median of **85.7 ms after recognition** across four dispatches. It captured 803 frames, made 49 OCR calls and superseded four pending frames. Earlier sessions had recognition failures and screen-change cancellations. These numbers describe one successful session. They do not establish the time from the end of speech to a visible UI change or a reliable sub-second success rate.
+
+### Reproduce the live test
+
+After installing both requirements files and running `python check_vosk.py`, use a disposable Notepad document with Music, Photos and Settings on separate lines below the toolbar. Run `python main.py music photos settings --vosk --mic 0 --debug-speech --skip-top 80`, switch to Notepad within four seconds, and wait for Vosk. Add `--execute` only when ready for actual clicks. Escape stops the agent.
+
+For short commands, `--fast-speech` tests shorter trailing pauses using a temporary model copy. In `python benchmark_speech.py`, a replay of three generated WAV files finalized 250, 250 and 200 ms earlier respectively, measured in 50 ms chunks of input audio. Faster endpointing may split a natural pause. The four live measurements above used the original settings.
 
 ## Run
 
@@ -128,7 +145,7 @@ The early-target experiment supplies the correct partial command about 800 ms be
 
 ## Live comparison
 
-Compare `python main.py` and `python main.py --sequential` with the same window and spoken commands. Use identical input mode for both. Sequential mode takes a new screenshot and runs OCR after recognition. Concurrent mode keeps the latest OCR available. Each successful preview or input dispatch reports final recognition latency and, when available, elapsed time since the SAPI sound-start callback. The latter includes speaking time. Neither measures physical microphone onset or application response. Check skipped and failed commands alongside the successful sample median. Run `python demo.py` to regenerate the slowed offline replay.
+Compare `python main.py` and `python main.py --sequential` with the same window and spoken commands. Use identical input mode for both. Sequential mode takes a new screenshot and runs OCR after recognition. Concurrent mode keeps the latest OCR available. Each successful preview or input dispatch reports final recognition latency and, when available, elapsed time since the SAPI sound-start callback. The latter includes speaking time. Neither measures physical microphone onset or application response. Check skipped and failed commands alongside the successful sample median.
 
 ## Design
 

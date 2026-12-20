@@ -169,6 +169,7 @@ async def live(args):
     finally:
         for task in tasks:
             task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         if engine is not None:
             engine[0].State = 0
         if samples:
@@ -191,7 +192,10 @@ if __name__ == "__main__":
     parser.add_argument("--prefetch", action="store_true",
                         help="Start local vision on partial icon/button speech (requires --vision)")
     parser.add_argument("--vosk", action="store_true", help="Use offline Indian English click grammar with labels")
+    parser.add_argument("--fast-speech", action="store_true", help="Shorter Vosk pause thresholds for short commands")
     args = parser.parse_args()
+    if args.fast_speech and not args.vosk:
+        parser.error("--fast-speech requires --vosk")
     if args.skip_top < 0:
         parser.error("--skip-top must be non-negative")
     if args.vosk and (not args.labels or args.prefetch):

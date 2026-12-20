@@ -1,0 +1,5 @@
+command,target,final_to_dispatch_ms,first_partial_to_dispatch_ms
+click,music,86.0,1294.0
+click,photos,94.9,1490.9
+click,settings,85.2,1526.1
+click,music,85.3,1528.8

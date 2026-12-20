@@ -9,10 +9,29 @@ MODEL = "vosk-model-small-en-in-0.4"
 RATE = 16000
 
 
-def make_decoder(labels):
+def make_decoder(labels, fast=False):
     import vosk
     vosk.SetLogLevel(-1)
-    model = vosk.Model(model_name=MODEL)
+    if fast:
+        from pathlib import Path
+        import shutil
+        from tempfile import TemporaryDirectory
+        source = next((Path(d)/MODEL for d in vosk.MODEL_DIRS
+                       if d and (Path(d)/MODEL/"conf/model.conf").is_file()), None)
+        if source is None:
+            raise RuntimeError("Run python check_vosk.py to install the speech model first")
+        # Kaldi reads the model directory at startup. Leave the original intact.
+        with TemporaryDirectory() as tmp:
+            local = shutil.copytree(source, Path(tmp)/MODEL)
+            config = local/"conf/model.conf"
+            settings = config.read_text()
+            for rule, old, new in [(2,"0.5","0.3"), (3,"1.0","0.5"), (4,"2.0","1.0")]:
+                key = f"--endpoint.rule{rule}.min-trailing-silence="
+                settings = settings.replace(key+old, key+new)
+            config.write_text(settings)
+            model = vosk.Model(str(local))
+    else:
+        model = vosk.Model(model_name=MODEL)
     phrases = [verb + label for label in labels
                for verb in ("click ", "click on ", "double click ")]
     decoder = vosk.KaldiRecognizer(model, RATE, json.dumps(phrases + ["cancel", "[unk]"]))
@@ -52,7 +71,7 @@ def device_index(mic):
 
 async def listen_vosk(args, heard, sound_start):
     import sounddevice as sd
-    decoder = await asyncio.to_thread(make_decoder, args.labels)
+    decoder = await asyncio.to_thread(make_decoder, args.labels, args.fast_speech)
     index = device_index(args.mic)
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue(maxsize=20)
