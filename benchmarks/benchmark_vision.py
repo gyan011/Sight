@@ -2,7 +2,7 @@
 import argparse
 from time import perf_counter
 from PIL import Image, ImageDraw
-from vision import Vision
+from src.vision import Vision
 
 SIZE = (448, 288)
 CENTERS = [(86, 76), (362, 76), (86, 212), (362, 212)]

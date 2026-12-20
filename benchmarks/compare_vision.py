@@ -2,14 +2,15 @@
 import argparse
 import asyncio
 import csv
+from pathlib import Path
 from statistics import median
 from time import perf_counter as now
 
-from agent import Agent
-from benchmark_vision import draw_board, SIZE, TARGETS, CENTERS
-from commands import Command
-from vision import Vision
-from windows import OCR
+from src.agent import Agent
+from benchmarks.benchmark_vision import draw_board, SIZE, TARGETS, CENTERS
+from src.commands import Command
+from src.vision import Vision
+from src.windows import OCR
 
 
 async def compare(args):
@@ -90,7 +91,9 @@ async def compare(args):
     for job in workers:
         job.cancel()
     await asyncio.gather(*workers, return_exceptions=True)
-    with open("vision_results.csv", "w", newline="") as f:
+    output = Path(__file__).parent / "results" / "latest.csv"
+    print("Writing", output)
+    with output.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)

@@ -4,4 +4,4 @@ __pycache__/
 *.wav
 *.zip
 Submission-DM.txt
-Sight-offline.mp4
+benchmarks/results/latest.csv

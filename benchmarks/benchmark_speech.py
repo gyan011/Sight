@@ -2,8 +2,28 @@
 import json
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from record_demo import audio_for, LABELS
-from local_speech import decision, make_decoder
+import wave
+from src.windows import Dispatch
+from src.local_speech import decision, make_decoder
+
+
+LABELS = ["music", "photos", "settings"]
+
+
+def audio_for(target, path):
+    stream = Dispatch("SAPI.SpFileStream")
+    fmt = Dispatch("SAPI.SpAudioFormat")
+    fmt.Type = 18
+    stream.Format = fmt
+    stream.Open(str(path),3)
+    try:
+        voice = Dispatch("SAPI.SpVoice")
+        voice.AudioOutputStream = stream
+        voice.Speak("Click " + target)
+    finally:
+        stream.Close()
+    with wave.open(str(path)) as wav:
+        return bytes(12800) + wav.readframes(wav.getnframes()) + bytes(32000)
 
 
 def run():

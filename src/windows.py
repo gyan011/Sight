@@ -8,7 +8,7 @@ from winrt.windows.graphics.imaging import SoftwareBitmap, BitmapPixelFormat, Bi
 from winrt.windows.storage.streams import Buffer
 import win32gui
 from win32com.client import Dispatch, DispatchWithEvents
-from commands import parse
+from src.commands import parse
 
 class OCR:
     def __init__(self, size):

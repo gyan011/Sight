@@ -2,9 +2,9 @@
 import asyncio
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from agent import Agent
-from benchmark import board, SIZE
-from windows import OCR, Dispatch, speech, pythoncom
+from src.agent import Agent
+from benchmarks.benchmark import board, SIZE
+from src.windows import OCR, Dispatch, speech, pythoncom
 
 
 async def replay(path):

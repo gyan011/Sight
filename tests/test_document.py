@@ -2,8 +2,8 @@
 import asyncio
 import unittest
 from PIL import Image, ImageDraw, ImageFont
-from agent import resolve
-from windows import OCR
+from src.agent import resolve
+from src.windows import OCR
 
 
 class Document(unittest.IsolatedAsyncioTestCase):

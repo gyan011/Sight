@@ -1,10 +1,10 @@
 import asyncio
 import unittest
 import json
-from agent import Agent
-from commands import parse, Command
-from desktop import keys, pointer
-from vision import coordinates
+from src.agent import Agent
+from src.commands import parse, Command
+from src.desktop import keys, pointer
+from src.vision import coordinates
 
 
 class Commands(unittest.TestCase):
@@ -103,8 +103,8 @@ class Actions(unittest.IsolatedAsyncioTestCase):
 
 class Colors(unittest.TestCase):
     def test_guard(self):
-        from benchmark_vision import draw_board
-        from vision import color_matches
+        from benchmarks.benchmark_vision import draw_board
+        from src.vision import color_matches
         board = draw_board()
         self.assertTrue(color_matches(board, (81,72), "red heart icon"))
         self.assertFalse(color_matches(board, (44,28), "purple umbrella"))

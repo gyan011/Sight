@@ -2,13 +2,13 @@
 import argparse
 from time import perf_counter
 from statistics import median
-from desktop import keys, pointer, send
-from vision import Vision
+from src.desktop import keys, pointer, send
+from src.vision import Vision
 import asyncio
 import ctypes
 from PIL import ImageGrab
-from agent import Agent
-from windows import OCR, speech, pythoncom, win32gui
+from src.agent import Agent
+from src.windows import OCR, speech, pythoncom, win32gui
 import win32api
 import win32con
 
@@ -164,7 +164,7 @@ async def live(args):
     jobs.extend([sequential] if args.sequential else [agent.watch, agent.infer])
     tasks = [asyncio.create_task(job()) for job in jobs]
     if args.vosk:
-        from local_speech import listen_vosk
+        from src.local_speech import listen_vosk
         tasks.append(asyncio.create_task(listen_vosk(args, heard, sound_start)))
     try:
         done,_ = await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
@@ -205,7 +205,7 @@ if __name__ == "__main__":
     if args.vosk and (not args.labels or args.prefetch):
         parser.error("--vosk requires labels and does not support --prefetch")
     if args.list_mics:
-        from windows import microphones
+        from src.windows import microphones
         for index, name in enumerate(microphones()):
             print(index, name)
         raise SystemExit

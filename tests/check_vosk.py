@@ -3,8 +3,8 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 import json
 import wave
-from windows import Dispatch
-from local_speech import decision, make_decoder
+from src.windows import Dispatch
+from src.local_speech import decision, make_decoder
 
 
 def run():

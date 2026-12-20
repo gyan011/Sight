@@ -2,8 +2,8 @@ import asyncio
 from statistics import median
 from time import perf_counter as now
 from PIL import Image, ImageDraw, ImageFont
-from agent import Agent, resolve
-from windows import OCR
+from src.agent import Agent, resolve
+from src.windows import OCR
 
 SIZE = (960, 540)
 LABELS = "music photos notes search mail launch".split()

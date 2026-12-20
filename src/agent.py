@@ -1,5 +1,5 @@
 import asyncio
-from commands import Command
+from src.commands import Command
 from time import perf_counter as now
 from PIL import Image, ImageChops
 

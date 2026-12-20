@@ -1,6 +1,6 @@
 import asyncio
 import unittest
-from agent import Agent, resolve
+from src.agent import Agent, resolve
 
 
 class Cases(unittest.IsolatedAsyncioTestCase):

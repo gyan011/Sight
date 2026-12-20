@@ -3,7 +3,7 @@ import asyncio
 import json
 from time import perf_counter
 
-from commands import parse
+from src.commands import parse
 
 MODEL = "vosk-model-small-en-in-0.4"
 RATE = 16000
@@ -19,7 +19,7 @@ def make_decoder(labels, fast=False):
         source = next((Path(d)/MODEL for d in vosk.MODEL_DIRS
                        if d and (Path(d)/MODEL/"conf/model.conf").is_file()), None)
         if source is None:
-            raise RuntimeError("Run python check_vosk.py to install the speech model first")
+            raise RuntimeError("Run python -m tests.check_vosk to install the speech model first")
         # Kaldi reads the model directory at startup. Leave the original intact.
         with TemporaryDirectory() as tmp:
             local = shutil.copytree(source, Path(tmp)/MODEL)
@@ -56,7 +56,7 @@ def decision(result, labels):
 
 def device_index(mic):
     import sounddevice as sd
-    from windows import microphones
+    from src.windows import microphones
     names = microphones()
     if not 0 <= mic < len(names):
         raise ValueError("Invalid --mic. Run python main.py --list-mics")
