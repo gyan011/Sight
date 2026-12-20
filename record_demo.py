@@ -178,7 +178,7 @@ def export(history):
         cmd = [imageio_ffmpeg.get_ffmpeg_exe(),"-loglevel","error","-y","-f","rawvideo",
                "-pix_fmt","rgb24","-s","1280x720","-r",str(fps),"-i","pipe:0",
                "-f","s16le","-ar","16000","-ac","1","-i",str(raw),"-c:v","libx264",
-               "-threads","2","-pix_fmt","yuv420p","-crf","19","-c:a","aac","-movflags","+faststart","Sight-demo.mp4"]
+               "-threads","2","-pix_fmt","yuv420p","-crf","19","-c:a","aac","-movflags","+faststart","Sight-offline.mp4"]
         with subprocess.Popen(cmd,stdin=subprocess.PIPE) as movie:
             for im,count in frames:
                 data = im.tobytes()

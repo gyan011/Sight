@@ -1,22 +1,41 @@
 # Sight
 
-**[Watch the 26-second demo](https://github.com/gyan011/Sight/raw/refs/heads/main/Sight-demo.mp4)** | [Findings (PDF)](Sight-findings.pdf) | [48 raw vision trials](vision_results.csv)
+**[Watch the live demo (38 s)](https://raw.githubusercontent.com/gyan011/Sight/main/Sight-demo.mp4)** | [Findings (PDF)](Sight-findings.pdf) | [48 raw vision trials](vision_results.csv)
 
 Scogo AI computer-use challenge submission by [gyan011](https://github.com/gyan011).
 
 Voice control for one foreground Windows window. Python runs screen capture, speech recognition, OCR and action dispatch concurrently. Preview is the default. The standard path uses Windows speech and OCR locally.
 
-## What the demo proves
+## Five live voice commands
 
-The MP4 replays three synthesized commands processed by Vosk and Windows OCR. Each recognized coordinate selects a native offscreen button. The demo sends BM_CLICK and checks its state. It uses slowed playback and an isolated input adapter. Live desktop mode uses Windows SendInput.
+I ran Sight on Windows with a laptop microphone, Vosk Indian English, Windows OCR and real mouse input. The video shows each spoken request, the corresponding terminal log and the caret moving to the requested word in Notepad. I trimmed idle time at the ends, raised the audio level and masked the local file path. The five commands play at normal speed in one continuous take.
 
-The strongest result came from starting vision early. With a **simulated 800 ms lead**, 7/8 first requests produced a correct simulated action within one second of the final command, compared with 5/8 sequentially. The next section reports the live desktop test separately.
+**All five clicks reached the intended word.** Four were dispatched within one second of Vosk's estimated last word end. The first Music click took 1,013 ms. The [recorded timings](live_demo.csv) end at Windows input dispatch. They do not measure the exact moment the app redrew the caret.
 
-## Live Notepad results
+| Video time | Target | Estimated word end to dispatch | Final recognition to dispatch |
+| --- | --- | ---: | ---: |
+| 00:10 | Music | 1,013.0 ms | 80.0 ms |
+| 00:16 | Photos | 839.4 ms | 71.8 ms |
+| 00:19 | Settings | 962.2 ms | 75.4 ms |
+| 00:23 | Music | 930.4 ms | 101.8 ms |
+| 00:27 | Settings | 821.7 ms | 103.4 ms |
+| **Median** | | **930.4 ms** | **80.0 ms** |
+
+Sight captured 680 frames, ran OCR 21 times and replaced three pending frames. The median from the first partial transcript was 1,241.9 ms. This recording tests three specified labels. The separate vision benchmark uses Qwen3-VL 2B with generated icon layouts.
+
+### Run the recorded configuration
+
+After installing the core and voice dependencies below, run `python check_vosk.py` once. Put Music, Photos and Settings on separate lines in a disposable Notepad document. Focus it within four seconds of starting Sight. Omit `--execute` for preview. Press Escape to stop.
+
+```powershell
+python main.py music photos settings --mic 0 --vosk --fast-speech --skip-top 80 --execute
+```
+
+## Earlier live tests
 
 ### Shorter speech pauses
 
-In the [latest live run](notepad_fast.csv), Windows accepted all three clicks. **Two of three were dispatched within one second of the estimated end of the last spoken word.** Photos missed the target by 34.7 ms.
+In an [earlier live run](notepad_fast.csv), Windows accepted all three clicks. **Two of three were dispatched within one second of the estimated end of the last spoken word.** Photos missed the target by 34.7 ms.
 
 | Target | Estimated word end to dispatch | Final recognition to dispatch | First partial to dispatch |
 | --- | ---: | ---: | ---: |
@@ -62,7 +81,7 @@ python -m venv .venv
 
 Activate the environment with `.\.venv\Scripts\Activate.ps1` to use the shorter `python` commands below. The replay synthesizes "click music" into a temporary WAV, recognizes it, runs OCR on a generated six-tile board and verifies the simulated hit. It uses neither the microphone nor the desktop.
 
-## Reproduce the video
+## Optional offline replay
 
 On Windows with English OCR, a SAPI voice and the environment above, run the following in the activated virtual environment. The first Vosk run downloads a speech model. Video export uses the FFmpeg binary packaged with imageio-ffmpeg.
 
@@ -72,7 +91,7 @@ python check_vosk.py
 python record_demo.py
 ```
 
-The script regenerates `Sight-demo.mp4`. Its closing comparison summarizes the submitted CSV. The optional Ollama model is only needed to rerun the vision experiments.
+The script exports a separate synthesized demo to `Sight-offline.mp4`. Its closing comparison summarizes the submitted CSV. The optional Ollama model is only needed to rerun the vision experiments.
 
 ## Live demo
 
@@ -181,7 +200,7 @@ One local run, 30 trials per condition, identical warmed Windows OCR engine, rot
 | Concurrent, stable screen | 1.88 | 2.24 | 2.45 |
 | Concurrent, new layout at intent | 20.72 | 25.96 | 30.53 |
 
-The stable median fell by 91%. Precomputing OCR moves work before the command. A new layout eliminates that advantage. The stable case waits for the cache before timing. Trials have 130 ms spacing and do not measure sustained overload. Capture here converts an in-memory image into pixels. Live desktop acquisition, microphone endpointing, speech decoding and OS click delivery are excluded. The sub-second live voice-to-click goal remains unverified. The replay also uses accelerated file input.
+The stable median fell by 91%. Precomputing OCR moves work before the command. A new layout eliminates that advantage. The stable case waits for the cache before timing. Trials have 130 ms spacing and do not measure sustained overload. Capture here converts an in-memory image into pixels. Live desktop acquisition, microphone endpointing, speech decoding and OS click delivery are excluded. Reliable sub-second response across applications remains unverified. The replay also uses accelerated file input.
 
 The overload test blocks inference, replaces 31 pending frames and checks that only the first and last reach OCR. Other tests exercise ambiguous labels, changed pixels, cancellation and superseding instructions.
 
