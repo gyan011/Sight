@@ -14,6 +14,23 @@ The strongest result came from starting vision early. With a **simulated 800 ms 
 
 ## Live Notepad results
 
+### Shorter speech pauses
+
+In the [latest live run](notepad_fast.csv), Windows accepted all three clicks. **Two of three were dispatched within one second of the estimated end of the last spoken word.** Photos missed the target by 34.7 ms.
+
+| Target | Estimated word end to dispatch | Final recognition to dispatch | First partial to dispatch |
+| --- | ---: | ---: | ---: |
+| Music | 939.6 ms | 119.3 ms | 1072.5 ms |
+| Photos | 1034.7 ms | 134.7 ms | 1327.8 ms |
+| Settings | 855.8 ms | 85.8 ms | 1291.7 ms |
+| Median | 939.6 ms | 119.3 ms | 1291.7 ms |
+
+The agent captured 483 frames, made 11 OCR calls and superseded one pending frame. Vosk estimates word boundaries. Timing ends when Windows accepts the input, before we can confirm a visible response. This small sample cannot establish consistent sub-second performance. In a prior run, two of six accepted commands were skipped when the screen changed.
+
+To reproduce after setup, run `python main.py music photos settings --mic 0 --vosk --fast-speech --skip-top 80 --execute` with a disposable Notepad window. Omit `--execute` for preview.
+
+### Earlier run with default speech pauses
+
 I used the laptop microphone, Vosk Indian English and Windows OCR to click three labels in Notepad. In one completed session, Windows accepted four single-click events and I observed the pointer reach the intended labels. The last command was logged as a single click. The [four dispatch records](notepad_results.csv) show the timing breakdown.
 
 | Command | Final recognition to dispatch | First partial to dispatch |
@@ -180,4 +197,6 @@ Install with `python -m pip install -r requirements-voice.txt` and run `python c
 
 If Notepad repeats the first line in its title, try `python main.py music photos settings --mic 0 --vosk --debug-speech --skip-top 80`. This excludes the top 80 visible pixels. Keep the text below that strip. The OCR log shows exact match counts and coordinates relative to the cropped region. A count of zero means missing, and multiple matches block the click. Choose a crop that leaves one document match. Desktop input includes the crop offset automatically.
 
-While waiting for OCR, Sight permits one isolated change up to four pixels wide and 8 to 96 pixels tall. The latest frame must contain a unique OCR target away from the change. A second change cancels the request. The original one-second deadline and final screen check still apply. Concurrent capture also reuses OCR when an earlier frame recurs byte for byte, as with a blinking caret. A cancellation may include the changed rectangle relative to the captured region.
+While waiting for OCR, Sight permits one isolated change up to six pixels wide and 8 to 120 pixels tall. The latest frame must contain a unique OCR target away from the change. A second change cancels the request. The original one-second deadline and final screen check still apply. Concurrent capture also reuses OCR when an earlier frame recurs byte for byte, as with a blinking caret. A cancellation may include the changed rectangle relative to the captured region.
+
+Vosk timing includes an estimate from the last recognized word to dispatch. It uses Vosk word alignment and the audio stream clock. This includes endpoint detection, decoding and dispatch, and excludes the visible application response. The estimate is omitted after an audio overflow or if the alignment is outside the expected range. First partial timing can span corrections within one utterance.

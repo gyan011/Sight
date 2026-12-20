@@ -76,34 +76,45 @@ async def listen_vosk(args, heard, sound_start):
     loop = asyncio.get_running_loop()
     queue = asyncio.Queue(maxsize=20)
 
-    def enqueue(data, overflow):
+    def enqueue(data, overflow, chunk_end):
         if queue.full() or overflow:
             while not queue.empty():
                 queue.get_nowait()
             heard(None, perf_counter())
             queue.put_nowait(None)
-        queue.put_nowait(data)
+        queue.put_nowait((data, chunk_end))
 
     def callback(data, frames, timing, status):
-        loop.call_soon_threadsafe(enqueue, bytes(data), bool(status))
+        lag = max(0, timing.currentTime - timing.inputBufferAdcTime - frames/RATE)
+        loop.call_soon_threadsafe(enqueue, bytes(data), bool(status), perf_counter()-lag)
 
     with sd.RawInputStream(device=index, samplerate=RATE, blocksize=800,
                            channels=1, dtype="int16", callback=callback):
         print("Vosk ready. Say click followed by a label.", flush=True)
         last = ""
+        samples = 0
+        timing_valid = True
         while True:
-            data = await queue.get()
-            if data is None:
+            item = await queue.get()
+            if item is None:
                 decoder.Reset()
+                timing_valid = False
                 last = ""
                 continue
+            data, chunk_end = item
+            samples += len(data)//2
             if await asyncio.to_thread(decoder.AcceptWaveform, data):
                 result = json.loads(decoder.Result())
                 cmd, message = decision(result, args.labels)
                 if args.debug_speech and (last or result["text"]):
                     print("[speech]", message, flush=True)
                 last = ""
-                heard(cmd, perf_counter())
+                word_end = None
+                if cmd and timing_valid:
+                    tail = samples/RATE - result["result"][-1]["end"]
+                    if 0 <= tail <= 3:
+                        word_end = chunk_end - tail
+                heard(cmd, perf_counter(), word_end)
             else:
                 partial = json.loads(decoder.PartialResult())["partial"]
                 if partial and partial != last:

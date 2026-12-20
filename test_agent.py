@@ -134,3 +134,27 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(a.words,[("photos",(20,20))])
         a.observe(b"c")
         self.assertIsNone(a.words)
+
+    async def test_observer_blinks_before_executor_returns_original(self):
+        from PIL import Image, ImageDraw
+        image = Image.new("RGB", (300,150), "white")
+        original = image.tobytes("raw","BGRX")
+        ImageDraw.Draw(image).rectangle((3,10,7,40),fill="black")
+        blink = image.tobytes("raw","BGRX")
+        for alternate, expected in [(blink, [(150,60)]), (bytes(len(original)), [])]:
+            done = asyncio.Event()
+            hits = []
+            async def read(frame):
+                return [("music",(150,60))]
+            a = Agent(lambda: original,read,hits.append,lambda _:done.set(),screen_size=image.size)
+            a.observe(original)
+            a.words = await read(original)
+            a.request("music")
+            a.observe(alternate)
+            task = asyncio.create_task(a.execute())
+            try:
+                await asyncio.wait_for(done.wait(),1)
+                self.assertEqual(hits, expected)
+            finally:
+                task.cancel()
+                await asyncio.gather(task,return_exceptions=True)

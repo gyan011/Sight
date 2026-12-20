@@ -11,18 +11,13 @@ def change_box(before, after, size):
 
 
 def narrow(box):
-    return box and box[2]-box[0] <= 4 and 8 <= box[3]-box[1] <= 96
+    return box and box[2]-box[0] <= 6 and 8 <= box[3]-box[1] <= 120
 
 
 def away_from_target(box, point):
     left, top, right, bottom = box
     x, y = point
     return not (left-48 <= x <= right+48 and top-32 <= y <= bottom+32)
-
-
-def caret_change(before, after, size, point):
-    box = change_box(before, after, size)
-    return narrow(box) and away_from_target(box, point)
 
 
 def resolve(words, label):
@@ -36,6 +31,7 @@ class Agent:
                  cache_vision=True, screen_size=None):
         self.screen_size = screen_size
         self.previous_ocr = None
+        self.previous_frame = None
         self.pending_change = None
         self.read_lock = asyncio.Lock()
         self.perform, self.vision = perform, vision
@@ -67,6 +63,7 @@ class Agent:
             if self.words is not None:
                 self.previous_ocr = self.frame, self.words
         previous = self.frame
+        self.previous_frame = previous
         self.frame, self.words = pixels, cached
         if self.command:
             cmd, rev, _, start = self.command
@@ -211,11 +208,23 @@ class Agent:
             fresh = await asyncio.to_thread(self.capture)
             if revision != self.revision:
                 continue
-            if (source is not None and fresh is not None and self.screen_size
-                    and fresh != source and now()-start < 1
-                    and self.version in (version, version+1)
-                    and self.frame in (source, fresh)
-                    and await asyncio.to_thread(caret_change, source, fresh, self.screen_size, point)):
+            if fresh is None:
+                self.report("Skipped stale action: target window inactive")
+                continue
+            if version != self.version or fresh != self.frame:
+                # The observer and the executor can sample opposite phases of a
+                # blink. Check the actual changed area before doing a second read.
+                box = None
+                if (source is not None and self.screen_size and now()-start < 1
+                        and self.version in (version, version+1)):
+                    other = fresh if fresh != source else self.frame
+                    box = await asyncio.to_thread(change_box, source, other, self.screen_size)
+                if revision != self.revision:
+                    continue
+                if not narrow(box) or not away_from_target(box, point):
+                    self.report(f"Skipped stale action: frame {version} -> {self.version}, "
+                                f"changed region={box}, target={point}")
+                    continue
                 async with self.read_lock:
                     if revision != self.revision:
                         continue
@@ -225,16 +234,11 @@ class Agent:
                 if revision != self.revision:
                     continue
                 if (verified != fresh or resolve(words, cmd.value) != point
-                        or self.version not in (version, version+1) or self.frame not in (source, fresh)):
-                    self.report("Skipped stale action: target or screen changed during OCR recheck")
+                        or self.version not in (version, version+1, version+2)
+                        or self.frame not in (source, other)
+                        or (self.version == version+2 and self.previous_frame not in (source, other))):
+                    self.report(f"Skipped stale action: OCR recheck failed, changed region={box}")
                     continue
-            elif fresh is None:
-                self.report("Skipped stale action: target window inactive")
-                continue
-            elif version != self.version or fresh != self.frame:
-                self.report(f"Skipped stale action: screen changed (frame {version} -> {self.version}, "
-                            f"fresh pixels match={fresh == self.frame})")
-                continue
             if now()-start >= 1:
                 self.report(f"Skipped stale action: deadline exceeded ({(now()-start)*1000:.0f} ms)")
                 continue

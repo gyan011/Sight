@@ -36,6 +36,7 @@ async def live(args):
 
     samples = []
     speech_start = None
+    word_end = None
     def perform(cmd, point):
         if not active():
             return "Blocked"
@@ -67,6 +68,8 @@ async def live(args):
             if speech_start is not None:
                 source = "first partial" if args.vosk else "sound-start event"
                 message += f" / {(perf_counter()-speech_start)*1000:.1f} ms from {source}"
+            if word_end is not None:
+                message += f" / {(perf_counter()-word_end)*1000:.1f} ms from estimated word end"
         print(message, flush=True)
 
     ocr = OCR(size)
@@ -93,8 +96,9 @@ async def live(args):
     pending = asyncio.Event()
     latest = None
 
-    def heard(cmd, stamp):
-        nonlocal latest, final_at, hypothesis
+    def heard(cmd, stamp, estimated_end=None):
+        nonlocal latest, final_at, hypothesis, word_end
+        word_end = estimated_end
         if hypothesis and cmd == hypothesis[0] and agent.version == hypothesis[2]:
             print(f"Matching partial transcript {(stamp-hypothesis[1])*1000:.1f} ms before final")
         hypothesis = None
